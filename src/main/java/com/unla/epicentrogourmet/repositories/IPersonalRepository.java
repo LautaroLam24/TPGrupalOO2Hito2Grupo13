@@ -2,13 +2,14 @@ package com.unla.epicentrogourmet.repositories;
 
 import com.unla.epicentrogourmet.entities.Personal;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface IPersonalRepository extends JpaRepository<Personal, Integer> {
+public interface IPersonalRepository extends JpaRepository<Personal, Integer>, JpaSpecificationExecutor<Personal> {
     List<Personal> findByBajaFalse();
     List<Personal> findByUserUsernameAndBajaFalse(String username);
     List<Personal> findByBajaTrue();
