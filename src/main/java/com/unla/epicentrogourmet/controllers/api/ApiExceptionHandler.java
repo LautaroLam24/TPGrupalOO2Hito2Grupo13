@@ -1,6 +1,8 @@
 package com.unla.epicentrogourmet.controllers.api;
 
 import com.unla.epicentrogourmet.dto.ErrorResponseDTO;
+import com.unla.epicentrogourmet.exceptions.PersonalDuplicadoException;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -20,8 +22,14 @@ import java.util.stream.Collectors;
  * Está limitado al paquete controllers.api para no afectar a los controllers de Thymeleaf.
  * Todas las respuestas de error tienen la forma {"error": "mensaje"}.
  */
+@Order(0)
 @RestControllerAdvice(basePackages = "com.unla.epicentrogourmet.controllers.api")
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(PersonalDuplicadoException.class)
+    public ResponseEntity<ErrorResponseDTO> manejarDuplicado(PersonalDuplicadoException ex) {
+        return new ResponseEntity<>(new ErrorResponseDTO(ex.getMessage()), HttpStatus.CONFLICT);
+    }
 
     /** Validaciones de negocio de los services. */
     @ExceptionHandler(IllegalArgumentException.class)
@@ -54,7 +62,11 @@ public class ApiExceptionHandler {
 
     /** Body que no es un JSON válido o tiene tipos incorrectos (por ejemplo, una fecha mal formada). */
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ErrorResponseDTO> manejarBodyIlegible(HttpMessageNotReadableException ex) {
+    public ResponseEntity<ErrorResponseDTO> manejarBodyIlegible(HttpMessageNotReadableException ex,
+            jakarta.servlet.http.HttpServletRequest request) {
+        if (request.getRequestURI().equals(request.getContextPath() + "/api/v1/personal")) {
+            return error("El cuerpo es inválido. Verificá tipoEmpleado, los campos del subtipo y el formato yyyy-MM-dd.");
+        }
         return error("El cuerpo de la solicitud no es un JSON válido o tiene valores con formato "
                 + "incorrecto (las fechas van como yyyy-MM-dd y los costos como números).");
     }

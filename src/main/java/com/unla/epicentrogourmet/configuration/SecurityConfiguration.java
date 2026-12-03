@@ -1,6 +1,18 @@
 package com.unla.epicentrogourmet.configuration;
 
 import com.unla.epicentrogourmet.services.implementation.UserService;
+import com.unla.epicentrogourmet.services.implementation.PersonalDemoService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unla.epicentrogourmet.dto.ErrorResponseDTO;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.env.Environment;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.CsrfFilter;
+import java.io.IOException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -27,9 +39,26 @@ public class SecurityConfiguration {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, Environment environment, ObjectMapper json) throws Exception {
+        var personal = new AntPathRequestMatcher("/api/v1/personal");
+        boolean demo = environment.getProperty("personal.demo.enabled", Boolean.class, false);
+        var trust = new AuthenticationTrustResolverImpl();
         return http
-                .csrf(AbstractHttpConfigurer::disable)
+                .csrf(csrf -> csrf
+                        .requireCsrfProtectionMatcher(request -> personal.matches(request)
+                                && CsrfFilter.DEFAULT_CSRF_MATCHER.matches(request))
+                        .csrfTokenRepository(PersonalSwaggerCsrfConfiguration.repositorio())
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler()))
+                .exceptionHandling(errors -> errors
+                        .defaultAuthenticationEntryPointFor((request, response, ex) ->
+                                responderPersonal(json, response, demo ? 403 : 401, demo ? "Acceso local requerido." : "Se requiere iniciar sesión."), personal)
+                        .defaultAccessDeniedHandlerFor((request, response, ex) -> {
+                            if (!demo && !trust.isAuthenticated(SecurityContextHolder.getContext().getAuthentication())) {
+                                responderPersonal(json, response, 401, "Se requiere iniciar sesión.");
+                            } else {
+                                responderPersonal(json, response, 403, "Acceso denegado.");
+                            }
+                        }, personal))
                 .cors(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/css/**", "/js/**", "/imgs/**", "/error").permitAll();
@@ -37,6 +66,15 @@ public class SecurityConfiguration {
                     auth.requestMatchers("/admin/**").hasRole("ADMIN");
                     auth.requestMatchers("/responsable/**").hasRole("RESPONSABLE");
                     auth.requestMatchers("/empleado/**").hasRole("EMPLEADO");
+                    auth.requestMatchers(personal).access((authentication, context) -> {
+                        if (demo) {
+                            return new AuthorizationDecision(PersonalDemoService.esLocal(context.getRequest()));
+                        }
+                        var usuario = authentication.get();
+                        return new AuthorizationDecision(trust.isAuthenticated(usuario)
+                                && usuario.getAuthorities().stream()
+                                .anyMatch(role -> role.getAuthority().equals("ROLE_RESPONSABLE")));
+                    });
                     auth.requestMatchers("/api/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll();
                     auth.anyRequest().authenticated();
                 })
@@ -54,6 +92,13 @@ public class SecurityConfiguration {
                     logout.permitAll();
                 })
                 .build();
+    }
+
+    private void responderPersonal(ObjectMapper json, HttpServletResponse response, int status, String mensaje)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json");
+        json.writeValue(response.getOutputStream(), new ErrorResponseDTO(mensaje));
     }
 
     @Bean
