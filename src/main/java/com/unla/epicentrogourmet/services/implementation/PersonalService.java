@@ -2,6 +2,9 @@ package com.unla.epicentrogourmet.services.implementation;
 
 import com.unla.epicentrogourmet.dto.AltaPersonalForm;
 import com.unla.epicentrogourmet.dto.CredencialesAltaDTO;
+import com.unla.epicentrogourmet.dto.PersonalResponseDTO;
+import com.unla.epicentrogourmet.exceptions.PersonalDuplicadoException;
+import java.sql.SQLException;
 import com.unla.epicentrogourmet.entities.Cajero;
 import com.unla.epicentrogourmet.entities.EmpleadoCocina;
 import com.unla.epicentrogourmet.entities.Personal;
@@ -32,6 +35,7 @@ import java.util.List;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -43,6 +47,7 @@ public class PersonalService {
     private final PasswordEncoder passwordEncoder;
     private final IUnidadDeVentaRepository unidadDeVentaRepository;
     private final IFestivalRepository festivalRepository;
+    private final UnidadPersonalService unidadPersonalService;
 
     private static final String CARACTERES =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%&*";
@@ -55,7 +60,8 @@ public class PersonalService {
             IRoleRepository roleRepository,
             PasswordEncoder passwordEncoder,
         IUnidadDeVentaRepository unidadDeVentaRepository,
-        IFestivalRepository festivalRepository) {
+            IFestivalRepository festivalRepository,
+            UnidadPersonalService unidadPersonalService) {
 
         this.personalRepository = personalRepository;
         this.userRepository = userRepository;
@@ -63,29 +69,36 @@ public class PersonalService {
         this.passwordEncoder = passwordEncoder;
         this.unidadDeVentaRepository = unidadDeVentaRepository;
         this.festivalRepository = festivalRepository;
+        this.unidadPersonalService = unidadPersonalService;
     }
 
     @Transactional
-     public CredencialesAltaDTO alta(AltaPersonalForm form, String usernameResponsable)  {
-
+    public CredencialesAltaDTO alta(AltaPersonalForm form, String usernameResponsable) {
         validarDatos(form);
+        UnidadDeVenta unidad = unidadDeVentaRepository.findByResponsableUsername(usernameResponsable)
+                .stream().findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No se encontró una unidad de venta para el responsable autenticado."));
+        return persistirAlta(form, unidad).credenciales();
+    }
 
-         UnidadDeVenta unidad = unidadDeVentaRepository
-        .findByResponsableUsername(usernameResponsable).stream()
-        .findFirst()
-        .orElseThrow(() -> new IllegalArgumentException(
-                  "No se encontró una unidad de venta para el responsable autenticado."));
+    // Al retornar al coordinador, la cuenta y el vínculo con la unidad ya están confirmados.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public AltaRegistrada altaRest(AltaPersonalForm form, String usernameResponsable, Integer unidadId) {
+        validarDatos(form);
+        UnidadDeVenta unidad = unidadPersonalService.exigirUnidadParaAlta(usernameResponsable, unidadId, form.getEmail());
+        return persistirAlta(form, unidad);
+    }
 
+    private AltaRegistrada persistirAlta(AltaPersonalForm form, UnidadDeVenta unidad) {
         String email = form.getEmail().trim().toLowerCase(Locale.ROOT);
 
         if (personalRepository.existsByDni(form.getDni())) {
-            throw new IllegalArgumentException(
-                    "Ya existe un empleado con ese DNI.");
+            throw new PersonalDuplicadoException("Ya existe un empleado con ese DNI.");
         }
 
         if (userRepository.findByUsername(email).isPresent()) {
-            throw new IllegalArgumentException(
-                    "Ya existe un usuario registrado con ese email.");
+            throw new PersonalDuplicadoException("Ya existe un usuario registrado con ese email.");
         }
 
         validarTipoEmpleado(form);
@@ -110,21 +123,21 @@ public class PersonalService {
 
         try {
             personalRepository.saveAndFlush(personal);
+            unidad.getStaff().add(personal);
+            unidadDeVentaRepository.saveAndFlush(unidad);
         } catch (DataIntegrityViolationException ex) {
-            throw new IllegalArgumentException(
-                    "No se pudo registrar el empleado. "
-                            + "Verificá que el DNI y el email no estén repetidos.");
+            if (ex.getMostSpecificCause() instanceof SQLException sql && sql.getErrorCode() == 1062) {
+                throw new PersonalDuplicadoException("Ya existe un registro con ese DNI o email.");
+            }
+            throw ex;
         }
 
-                // Asignar el nuevo empleado a la unidad del responsable
-        unidad.getStaff().add(personal);
-        unidadDeVentaRepository.save(unidad);
-        // Se devuelve la contraseña original para poder enviarla por email.
-        return new CredencialesAltaDTO(
-                personal.getNombre() + " " + personal.getApellido(),
-                email,
-                passwordTemporal
-        );
+        CredencialesAltaDTO credenciales = new CredencialesAltaDTO(
+                personal.getNombre() + " " + personal.getApellido(), email, passwordTemporal);
+        return new AltaRegistrada(PersonalResponseDTO.desde(personal), credenciales);
+    }
+
+    public record AltaRegistrada(PersonalResponseDTO personal, CredencialesAltaDTO credenciales) {
     }
 
     private String generarPassword(int longitud) {
