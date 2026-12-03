@@ -206,3 +206,132 @@ No son casos de uso: datos de prueba ([#2](https://github.com/LautaroLam24/TPGru
 - Integración de cambios mediante Pull Request.
 - Commits siguiendo Conventional Commits, con prefijos como `feat`, `fix`, `test`, `refactor` y `docs`.
 - Se priorizan descripciones en castellano; el historial conserva algunos commits anteriores redactados en inglés.
+
+## ApiRest
+
+| Responsable | Controlador | Método y ruta | Funcionalidad | Pull Request a `api-rest` |
+|---|---|---|---|---|
+| Gabriel Mendieta | `PersonalRestController` | `POST /api/v1/personal` | Registra un cajero o empleado de cocina en la unidad del responsable. | Enlace pendiente de apertura |
+| Gabriel Mendieta | `PersonalRestController` | `GET /api/v1/personal` | Consulta el personal de la unidad con unidadId y ocho filtros combinables. | Enlace pendiente de apertura |
+
+### Ejecutar Personal desde VS Code
+
+Usar la configuración existente **Epicentro Gourmet (local)** de `.vscode/launch.json`, que carga `secrets.env`. Conservar las variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `MAIL_USERNAME` y `MAIL_PASSWORD` usadas por el proyecto. Agregar esta opción para la demostración:
+
+```dotenv
+PERSONAL_DEMO_ENABLED=true
+PERSONAL_DEMO_UNIT_IDS=1,2
+```
+
+Iniciar con **Run / F5** y abrir [Swagger UI](http://127.0.0.1:8080/swagger-ui.html). Desplegar **Personal**, elegir **Try it out**, completar el JSON o los filtros y ejecutar. Swagger prepara y envía el token CSRF automáticamente.
+
+La demo usa la base indicada por `DB_URL` y exclusivamente las unidades existentes declaradas en `PERSONAL_DEMO_UNIT_IDS`. Declarar solo IDs correspondientes a datos de prueba. En la semilla original los IDs 1 y 2 corresponden a Ruedas de Fuego y La Carpa Criolla. Comprobar su contenido si la base fue modificada. Las altas requieren correo terminado en `@example.test`. Se conserva el envío por el servicio SMTP del proyecto. Un fallo del correo devuelve `201` con `FALLIDO`, conservando el registro creado.
+
+La opción está desactivada por defecto. Para el modo habitual, establecer `PERSONAL_DEMO_ENABLED=false` y reiniciar. En ese modo se requiere la sesión de un responsable y se usa su propia unidad.
+
+El acceso de demo exige una conexión desde localhost y rechaza solicitudes reenviadas por proxy. El POST requiere `unidadId` y el GET permite seleccionarlo opcionalmente. Omitirlo consulta las unidades autorizadas por la configuración de demo o la unidad del responsable en modo habitual. Informar un ID inexistente devuelve `404`; un ID existente fuera del alcance devuelve `403`. Los datos creados son persistentes, por lo que se deben usar DNI y correos nuevos al repetir la demo.
+
+### Correo de prueba opcional
+
+Para visualizar credenciales ficticias se puede usar Mailpit local:
+
+```bash
+docker run --rm -d --name epicentro-mailpit \
+  -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
+```
+
+Agregar en `secrets.env` para usar ese SMTP durante la demo:
+
+```dotenv
+SPRING_MAIL_HOST=127.0.0.1
+SPRING_MAIL_PORT=1025
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=false
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_CONNECTIONTIMEOUT=3000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_TIMEOUT=3000
+SPRING_MAIL_PROPERTIES_MAIL_SMTP_WRITETIMEOUT=3000
+```
+
+Abrir el [buzón local](http://localhost:8025). Las propiedades SMTP aplican al servicio de correo del proyecto durante esa ejecución.
+
+### POST de Personal
+
+El campo obligatorio `tipoEmpleado` selecciona uno de los dos cuerpos documentados en Swagger. El servidor valida la existencia y autorización de `unidadId` y crea una cuenta activa con rol empleado. Valida la mayoría de edad al día del alta, las fechas de ingreso y nacimiento, el DNI positivo y la unicidad de DNI y correo. Las credenciales se envían por correo después de confirmar la transacción.
+
+**Cajero**
+
+```json
+{
+  "unidadId": 1,
+  "tipoEmpleado": "CAJERO",
+  "nombre": "Lucía",
+  "apellido": "Benítez",
+  "dni": 39123456,
+  "fechaNacimiento": "1995-08-12",
+  "fechaIngreso": "2026-03-01",
+  "email": "lucia.benitez@example.test",
+  "turno": "NOCHE"
+}
+```
+
+**Empleado de cocina**
+
+```json
+{
+  "unidadId": 2,
+  "tipoEmpleado": "COCINA",
+  "nombre": "Tomás",
+  "apellido": "Ibarra",
+  "dni": 40123457,
+  "fechaNacimiento": "1997-04-16",
+  "fechaIngreso": "2026-04-15",
+  "email": "tomas.ibarra@example.test",
+  "categoria": "AYUDANTE",
+  "especialidad": "Pastas frescas"
+}
+```
+
+El POST responde `201` con el resumen del empleado, el ID asignado y `estadoEnvioCredenciales`. `ENVIADO` indica que SMTP aceptó el mensaje. `FALLIDO` indica que la cuenta ya se registró y el correo falló. Volver a dar de alta el mismo DNI o correo devuelve `409`.
+
+### GET de Personal
+
+El GET devuelve `200` y un arreglo ordenado por apellido, nombre e ID. Aplica siempre el alcance autorizado del responsable o de la configuración local de demo. Los filtros informados se combinan con AND. Omitir todos incluye activos e inactivos. Una búsqueda sin coincidencias devuelve `[]`.
+
+| Parámetro opcional | Valores y comportamiento |
+|---|---|
+| `unidadId` | ID positivo de una unidad existente y autorizada. |
+| `apellido` | Parte del apellido, sin distinguir mayúsculas. |
+| `dni` | Entero positivo, coincidencia exacta. |
+| `tipoEmpleado` | `CAJERO` o `COCINA`. |
+| `fechaIngresoDesde` | Fecha mínima inclusiva, formato `yyyy-MM-dd`. |
+| `fechaIngresoHasta` | Fecha máxima inclusiva en el mismo formato. |
+| `turno` | `MANANA`, `TARDE` o `NOCHE`. La consulta admite los turnos históricos. El alta REST admite mañana y noche según la consigna. |
+| `categoria` | `COCINERO`, `AYUDANTE` o `LAVAPLATOS`. |
+| `baja` | `true` para bajas, `false` para activos. |
+
+```http
+GET /api/v1/personal?unidadId=1&apellido=ben&dni=39123456&tipoEmpleado=CAJERO&turno=NOCHE&baja=false
+```
+
+Los datos o filtros inválidos reciben `400`, la falta de autenticación `401`, el acceso denegado o un token CSRF inválido `403`, la unidad inexistente `404` y los fallos internos `500`. Los errores de la API usan el campo `error`.
+
+### Defensa con Swagger UI en tres minutos
+
+1. **0:00–0:35.** Con `PERSONAL_DEMO_ENABLED=true`, abrir directamente Swagger UI. En modo habitual, entrar a [login](http://localhost:8080/login) con la cuenta de prueba `responsable1@epicentro.com` y clave `responsable`. En el mismo navegador abrir [Swagger UI](http://localhost:8080/swagger-ui.html), desplegar **Personal** y ejecutar el GET sin filtros con **Try it out → Execute**. Swagger UI obtiene y envía el token CSRF automáticamente.
+2. **0:35–1:25.** Abrir el POST, elegir **Try it out** y el ejemplo **Cajero**. Ejecutar directamente el JSON. Mostrar el `201`, el ID y el estado del correo. Para repetir la demo, usar un DNI y un correo nuevos. [Buzón local de Mailpit](http://localhost:8025)
+3. **1:25–2:20.** Volver al GET y completar `unidadId=1`, `apellido=ben`, el DNI usado, `tipoEmpleado=CAJERO`, `turno=NOCHE` y `baja=false`. Mostrar que el resultado tiene el mismo ID. Cambiar el turno a `MANANA` y ejecutar de nuevo para obtener `200 []`.
+4. **2:20–3:00.** Mostrar el segundo ejemplo del POST y explicar que ambos subtipos comparten la tabla `personal` por herencia JPA `JOINED`. Cada filtro aporta una condición a una Specification. La condición de unidad usa `UnidadDeVenta.staff` y Criteria `treat` permite comparar el turno del cajero o la categoría de cocina. [Documento OpenAPI](http://localhost:8080/v3/api-docs)
+
+### Pruebas con MySQL
+
+Crear una base **dedicada a tests** con permisos para crear tablas y con la semilla del proyecto. En la misma terminal, con las variables MySQL y de correo ya configuradas:
+
+```bash
+mysql -u "$DB_USERNAME" -p -e 'CREATE DATABASE IF NOT EXISTS epicentro_personal_test'
+export DB_URL='jdbc:mysql://127.0.0.1:3306/epicentro_personal_test'
+export PERSONAL_TEST_DB_URL="$DB_URL"
+./mvnw -Dtest=PersonalRestIntegrationTest,AltaPersonalRestServiceTest test
+./mvnw test
+```
+
+`PERSONAL_TEST_DB_URL` habilita explícitamente la integración sobre MySQL. Las pruebas usan login por formulario, sesión, CSRF y consultas Hibernate reales. El transporte de correo se sustituye en la suite para verificar tanto el éxito como el fallo después de la persistencia.
