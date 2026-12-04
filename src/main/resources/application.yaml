@@ -26,7 +26,17 @@ spring:
             enable: true
 
 springdoc:
+  packages-to-scan: com.unla.epicentrogourmet.controllers.api
   swagger-ui:
     path: /swagger-ui.html
     operations-sorter: alpha
     tags-sorter: alpha
+    csrf:
+      enabled: true
+      cookie-name: XSRF-TOKEN
+      header-name: X-XSRF-TOKEN
+
+personal:
+  demo:
+    enabled: ${PERSONAL_DEMO_ENABLED:false}
+    unit-ids: ${PERSONAL_DEMO_UNIT_IDS:}
