@@ -211,8 +211,8 @@ No son casos de uso: datos de prueba ([#2](https://github.com/LautaroLam24/TPGru
 
 | Responsable | Controlador | Método y ruta | Funcionalidad | Pull Request a `api-rest` |
 |---|---|---|---|---|
-| Gabriel Mendieta | `PersonalRestController` | `POST /api/v1/personal` | Registra un cajero o empleado de cocina en la unidad del responsable. | Enlace pendiente de apertura |
-| Gabriel Mendieta | `PersonalRestController` | `GET /api/v1/personal` | Consulta el personal de la unidad con unidadId y ocho filtros combinables. | Enlace pendiente de apertura |
+| Gabriel Mendieta | `PersonalRestController` | `POST /api/v1/personal` | Registra un cajero o empleado de cocina en la unidad del responsable. | [#36](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/36)|
+| Gabriel Mendieta | `PersonalRestController` | `GET /api/v1/personal` | Consulta el personal de la unidad con unidadId y ocho filtros combinables. | [#36](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/36) |
 
 ### Ejecutar Personal desde VS Code
 
@@ -314,13 +314,6 @@ GET /api/v1/personal?unidadId=1&apellido=ben&dni=39123456&tipoEmpleado=CAJERO&tu
 ```
 
 Los datos o filtros inválidos reciben `400`, la falta de autenticación `401`, el acceso denegado o un token CSRF inválido `403`, la unidad inexistente `404` y los fallos internos `500`. Los errores de la API usan el campo `error`.
-
-### Defensa con Swagger UI en tres minutos
-
-1. **0:00–0:35.** Con `PERSONAL_DEMO_ENABLED=true`, abrir directamente Swagger UI. En modo habitual, entrar a [login](http://localhost:8080/login) con la cuenta de prueba `responsable1@epicentro.com` y clave `responsable`. En el mismo navegador abrir [Swagger UI](http://localhost:8080/swagger-ui.html), desplegar **Personal** y ejecutar el GET sin filtros con **Try it out → Execute**. Swagger UI obtiene y envía el token CSRF automáticamente.
-2. **0:35–1:25.** Abrir el POST, elegir **Try it out** y el ejemplo **Cajero**. Ejecutar directamente el JSON. Mostrar el `201`, el ID y el estado del correo. Para repetir la demo, usar un DNI y un correo nuevos. [Buzón local de Mailpit](http://localhost:8025)
-3. **1:25–2:20.** Volver al GET y completar `unidadId=1`, `apellido=ben`, el DNI usado, `tipoEmpleado=CAJERO`, `turno=NOCHE` y `baja=false`. Mostrar que el resultado tiene el mismo ID. Cambiar el turno a `MANANA` y ejecutar de nuevo para obtener `200 []`.
-4. **2:20–3:00.** Mostrar el segundo ejemplo del POST y explicar que ambos subtipos comparten la tabla `personal` por herencia JPA `JOINED`. Cada filtro aporta una condición a una Specification. La condición de unidad usa `UnidadDeVenta.staff` y Criteria `treat` permite comparar el turno del cajero o la categoría de cocina. [Documento OpenAPI](http://localhost:8080/v3/api-docs)
 
 ### Pruebas con MySQL
 
