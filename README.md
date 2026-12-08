@@ -213,6 +213,9 @@ No son casos de uso: datos de prueba ([#2](https://github.com/LautaroLam24/TPGru
 |---|---|---|---|---|
 | Gabriel Mendieta | `PersonalRestController` | `POST /api/v1/personal` | Registra un cajero o empleado de cocina en la unidad del responsable. | [#36](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/36)|
 | Gabriel Mendieta | `PersonalRestController` | `GET /api/v1/personal` | Consulta el personal de la unidad con unidadId y ocho filtros combinables. | [#36](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/36) |
+| Lautaro Lamaita | `FestivalRestController` | `POST /api/v1/festivales` | Crea un festival con sus costos. Valida fechas, nombre repetido y costos mayores a 0. | [#35](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/35) |
+| Lautaro Lamaita | `FestivalRestController` | `GET /api/v1/festivales` | Consulta festivales con cuatro filtros combinables: nombre, desde, hasta y estado (EN_CURSO, PROXIMO, FINALIZADO). | [#35](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/35) |
+
 
 ### Ejecutar Personal desde VS Code
 
@@ -328,3 +331,43 @@ export PERSONAL_TEST_DB_URL="$DB_URL"
 ```
 
 `PERSONAL_TEST_DB_URL` habilita explícitamente la integración sobre MySQL. Las pruebas usan login por formulario, sesión, CSRF y consultas Hibernate reales. El transporte de correo se sustituye en la suite para verificar tanto el éxito como el fallo después de la persistencia.
+
+
+### POST de Festivales
+
+Crea un festival con sus costos. El servidor valida que la fecha de fin no sea anterior a la de inicio, que el nombre no se repita (sin distinguir mayúsculas ni espacios de los costados) y que los costos sean mayores a 0. El costo de montaje y el plus por antigüedad pueden ser 0.
+
+```json
+{
+  "nombre": "Festival de la Milanesa",
+  "fechaInicio": "2027-03-10",
+  "fechaFin": "2027-03-14",
+  "costoSuperficie": 500,
+  "costoMontaje": 10,
+  "plusElectricidad": 2000,
+  "sueldoBase": 100000,
+  "plusAntiguedad": 5000,
+  "plusCocinero": 150000,
+  "plusAyudante": 100000,
+  "plusLavaplatos": 50000
+}
+```
+
+El POST responde `201` con el festival creado: ID, fechas, duración en días, estado, cantidad de unidades y costos. Si falta un campo, las fechas están invertidas, el nombre ya existe o un costo no es válido, responde `400` con el motivo en el campo `error`.
+
+### GET de Festivales
+
+El GET devuelve `200` y un arreglo ordenado por fecha de inicio. Los filtros son opcionales y se combinan con AND. Sin filtros devuelve todos. Una búsqueda sin coincidencias devuelve `[]`.
+
+| Parámetro opcional | Valores y comportamiento |
+|---|---|
+| `nombre` | Parte del nombre, sin distinguir mayúsculas. |
+| `desde` | Fecha en formato `yyyy-MM-dd`. Incluye los festivales que terminan ese día o después. |
+| `hasta` | Fecha en formato `yyyy-MM-dd`. Incluye los festivales que empiezan ese día o antes. |
+| `estado` | `EN_CURSO`, `PROXIMO` o `FINALIZADO`. Se calcula con la fecha del día, no se guarda en la base. |
+
+```
+GET /api/v1/festivales?nombre=festival&desde=2026-01-01&hasta=2026-12-31&estado=FINALIZADO
+```
+
+Si `desde` es posterior a `hasta`, o una fecha tiene formato inválido, responde `400`. Los endpoints de festivales no requieren iniciar sesión.
