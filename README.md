@@ -218,8 +218,8 @@ No son casos de uso: datos de prueba ([#2](https://github.com/LautaroLam24/TPGru
 | Mateo Salomon | `EmpleadoRestController` | `GET /api/v1/empleados/{id}/festivales` | Historial de festivales de la unidad del empleado con cuatro filtros combinables: festival, estado, desde y hasta. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
 | Mateo Salomon | `EmpleadoRestController` | `POST /api/v1/empleados/{id}/baja` | Da de baja lógicamente a un empleado y deshabilita su usuario. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
 | Mateo Salomon | `EmpleadoRestController` | `POST /api/v1/empleados/{id}/reactivacion` | Revierte la baja de un empleado y habilita su usuario. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
-| Facundo Simonetta | `LiquidacionRestController` | `POST /api/v1/liquidaciones` | Registra una liquidación de haberes para un empleado de la unidad del responsable. Valida empleado, festival, período y duplicados. |  |
-| Facundo Simonetta | `LiquidacionRestController` | `GET /api/v1/liquidaciones` | Consulta las liquidaciones de la unidad del responsable con tres filtros combinables: empleadoId, festivalId y periodo.|  |
+| Facundo Simonetta | `LiquidacionRestController` | `POST /api/v1/liquidaciones` | Registra una liquidación de haberes para un empleado de la unidad del responsable. Valida empleado, festival, período y duplicados. | [#39](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/39) |
+| Facundo Simonetta | `LiquidacionRestController` | `GET /api/v1/liquidaciones` | Consulta las liquidaciones de la unidad del responsable con tres filtros combinables: empleadoId, festivalId y periodo.|  [#39](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/39)  |
 
 
 ### Ejecutar Personal desde VS Code
