@@ -218,6 +218,8 @@ No son casos de uso: datos de prueba ([#2](https://github.com/LautaroLam24/TPGru
 | Mateo Salomon | `EmpleadoRestController` | `GET /api/v1/empleados/{id}/festivales` | Historial de festivales de la unidad del empleado con cuatro filtros combinables: festival, estado, desde y hasta. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
 | Mateo Salomon | `EmpleadoRestController` | `POST /api/v1/empleados/{id}/baja` | Da de baja lógicamente a un empleado y deshabilita su usuario. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
 | Mateo Salomon | `EmpleadoRestController` | `POST /api/v1/empleados/{id}/reactivacion` | Revierte la baja de un empleado y habilita su usuario. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
+| Facundo Simonetta | `LiquidacionRestController` | `POST /api/v1/liquidaciones` | Registra una liquidación de haberes para un empleado de la unidad del responsable. Valida empleado, festival, período y duplicados. |  |
+| Facundo Simonetta | `LiquidacionRestController` | `GET /api/v1/liquidaciones` | Consulta las liquidaciones de la unidad del responsable con tres filtros combinables: empleadoId, festivalId y periodo.|  |
 
 
 ### Ejecutar Personal desde VS Code
@@ -373,3 +375,39 @@ GET /api/v1/festivales?nombre=festival&desde=2026-01-01&hasta=2026-12-31&estado=
 ```
 
 Si `desde` es posterior a `hasta`, o una fecha tiene formato inválido, responde `400`. Los endpoints de festivales no requieren iniciar sesión.
+
+### POST de Liquidaciones
+
+Registra una liquidación de haberes para un empleado de la unidad de venta del responsable autenticado. El servidor valida que el empleado pertenezca a su unidad, que no esté dado de baja, que el festival corresponda a dicha unidad y que el período tenga formato `yyyy-MM`. También verifica que no exista una liquidación previa para el mismo empleado, festival y período.
+
+```json
+{
+  "empleadoId": 1,
+  "festivalId": 2,
+  "periodo": "2026-12"
+}
+```
+
+El POST responde `201` con la liquidación registrada, incluyendo su ID, empleado, festival, período, días trabajados, sueldo base, adicionales, factor aplicado, sueldo total y fecha de registro.
+
+La API REST no realiza el envío de correos electrónicos. Por este motivo, el atributo `enviada` no se incluye en la respuesta y su control queda reservado para la aplicación web.
+
+Si faltan campos, los identificadores no son válidos, el empleado o festival no pertenecen a la unidad del responsable, el período tiene un formato incorrecto o ya existe una liquidación para ese período, responde con el error correspondiente.
+
+### GET de Liquidaciones
+
+El GET devuelve `200` y un arreglo de liquidaciones correspondientes a la unidad de venta del responsable autenticado. Los filtros son opcionales y se combinan con AND. Sin filtros, devuelve todas las liquidaciones de su unidad.
+
+| Parámetro opcional | Valores y comportamiento |
+| ------------------ | ------------------------ |
+| `empleadoId` | Identificador del empleado. |
+| `festivalId` | Identificador del festival. |
+| `periodo` | Período en formato `yyyy-MM`. |
+
+```http
+GET /api/v1/liquidaciones?empleadoId=1&festivalId=2&periodo=2026-12
+```
+
+Una búsqueda sin coincidencias devuelve `[]`. Si el período tiene un formato inválido, responde `400`.
+
+Los endpoints de liquidaciones requieren iniciar sesión y tener el rol `RESPONSABLE`. Las consultas y registros se restringen a los empleados y festivales asociados a la unidad de venta del responsable autenticado.
