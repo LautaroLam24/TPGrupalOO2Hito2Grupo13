@@ -219,7 +219,7 @@ No son casos de uso: datos de prueba ([#2](https://github.com/LautaroLam24/TPGru
 
 ### Ejecutar Personal desde VS Code
 
-Usar la configuración existente **Epicentro Gourmet (local)** de `.vscode/launch.json`, que carga `secrets.env`. Conservar las variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `MAIL_USERNAME` y `MAIL_PASSWORD` usadas por el proyecto. Agregar esta opción para la demostración:
+Usar la configuración existente **Epicentro Gourmet (local)** de `.vscode/launch.json`, que carga `secrets.env`. Conservar las variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `MAIL_USERNAME` y `MAIL_PASSWORD` usadas por el proyecto.
 
 ```dotenv
 PERSONAL_DEMO_ENABLED=true
@@ -232,8 +232,7 @@ La demo usa la base indicada por `DB_URL` y exclusivamente las unidades existent
 
 La opción está desactivada por defecto. Para el modo habitual, establecer `PERSONAL_DEMO_ENABLED=false` y reiniciar. En ese modo se requiere la sesión de un responsable y se usa su propia unidad.
 
-El acceso de demo exige una conexión desde localhost y rechaza solicitudes reenviadas por proxy. El POST requiere `unidadId` y el GET permite seleccionarlo opcionalmente. Omitirlo consulta las unidades autorizadas por la configuración de demo o la unidad del responsable en modo habitual. Informar un ID inexistente devuelve `404`; un ID existente fuera del alcance devuelve `403`. Los datos creados son persistentes, por lo que se deben usar DNI y correos nuevos al repetir la demo.
-
+El acceso de demo exige una conexión desde localhost y rechaza solicitudes reenviadas por proxy. El POST requiere `unidadId` y el GET permite seleccionarlo opcionalmente.
 ### Correo de prueba opcional
 
 Para visualizar credenciales ficticias se puede usar Mailpit local:
@@ -243,7 +242,7 @@ docker run --rm -d --name epicentro-mailpit \
   -p 127.0.0.1:1025:1025 -p 127.0.0.1:8025:8025 axllent/mailpit
 ```
 
-Agregar en `secrets.env` para usar ese SMTP durante la demo:
+Agregar en `secrets.env` para usar SMTP:
 
 ```dotenv
 SPRING_MAIL_HOST=127.0.0.1
