@@ -5,6 +5,7 @@ import com.unla.epicentrogourmet.entities.*;
 import com.unla.epicentrogourmet.repositories.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.unla.epicentrogourmet.dto.LiquidacionApiResponseDTO;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -114,4 +115,45 @@ public class LiquidacionResponsableService {
         return liquidacionRepository.findByIdAndPersonalUserUsername(id, username)
                 .orElseThrow(() -> new IllegalArgumentException("No se encontró esa liquidación."));
     }
+
+    @Transactional(readOnly = true)
+    public List<LiquidacionApiResponseDTO> listarParaApi(
+            String username,
+            Integer empleadoId,
+            Integer festivalId,
+            String periodo) {
+
+        if (periodo != null &&
+                !periodo.matches("\\d{4}-(0[1-9]|1[0-2])")) {
+            throw new IllegalArgumentException(
+                    "El período debe tener formato yyyy-MM."
+            );
+        }
+
+        return liquidacionRepository.buscarParaResponsable(
+                        username,
+                        empleadoId,
+                        festivalId,
+                        periodo)
+                .stream()
+                .map(LiquidacionApiResponseDTO::desde)
+                .toList();
+    }
+
+    @Transactional
+    public LiquidacionApiResponseDTO registrarDesdeApi(
+            String username,
+            int empleadoId,
+            int festivalId,
+            String periodo) {
+
+        LiquidacionResponsableDTO calculada =
+                calcular(username, empleadoId, festivalId, periodo);
+
+        LiquidacionHaberes guardada =
+                guardarEnviada(username, calculada);
+
+        return LiquidacionApiResponseDTO.desde(guardada);
+    }
+
 }
