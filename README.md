@@ -215,6 +215,9 @@ No son casos de uso: datos de prueba ([#2](https://github.com/LautaroLam24/TPGru
 | Gabriel Mendieta | `PersonalRestController` | `GET /api/v1/personal` | Consulta el personal de la unidad con unidadId y ocho filtros combinables. | [#36](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/36) |
 | Lautaro Lamaita | `FestivalRestController` | `POST /api/v1/festivales` | Crea un festival con sus costos. Valida fechas, nombre repetido y costos mayores a 0. | [#35](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/35) |
 | Lautaro Lamaita | `FestivalRestController` | `GET /api/v1/festivales` | Consulta festivales con cuatro filtros combinables: nombre, desde, hasta y estado (EN_CURSO, PROXIMO, FINALIZADO). | [#35](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/35) |
+| Mateo Salomon | `EmpleadoRestController` | `GET /api/v1/empleados/{id}/festivales` | Historial de festivales de la unidad del empleado con cuatro filtros combinables: festival, estado, desde y hasta. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
+| Mateo Salomon | `EmpleadoRestController` | `POST /api/v1/empleados/{id}/baja` | Da de baja lógicamente a un empleado y deshabilita su usuario. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
+| Mateo Salomon | `EmpleadoRestController` | `POST /api/v1/empleados/{id}/reactivacion` | Revierte la baja de un empleado y habilita su usuario. | [#38](https://github.com/LautaroLam24/TPGrupalOO2Hito2Grupo13/pull/38) |
 
 
 ### Ejecutar Personal desde VS Code
